@@ -1,0 +1,39 @@
+name: Daily Fuel Price Scraper
+
+# Ye workflow roz automatically chalegi aur naya data commit karegi
+on:
+  schedule:
+    # Roz subah 6:00 AM IST (= 00:30 UTC) pe chalegi
+    # GitHub Actions ka time hamesha UTC mein hota hai, isliye IST se 5:30 ghante peeche
+    - cron: "30 0 * * *"
+  workflow_dispatch:
+    # Ye line manually "Run workflow" button se bhi chalane deti hai (testing ke liye useful)
+
+permissions:
+  contents: write  # script ko naya data commit/push karne ke liye zaroori
+
+jobs:
+  scrape:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Repo checkout karo
+        uses: actions/checkout@v4
+
+      - name: Python setup karo
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Libraries install karo
+        run: pip install requests beautifulsoup4 lxml pandas
+
+      - name: Scraper chalao
+        run: python scripts/scrape_fuel_prices.py
+
+      - name: Naya data commit aur push karo
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add data/*.csv
+          git diff --staged --quiet && echo "Koi naya data nahi, commit skip" || git commit -m "Daily fuel price update - $(date +'%Y-%m-%d')"
+          git push
